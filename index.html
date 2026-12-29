@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивная карта объектов города</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com" />
+    <link rel="stylesheet" href="https://unpkg.com" />
+    <link rel="stylesheet" href="https://unpkg.com" />
+    <link rel="stylesheet" href="https://unpkg.com" />
+    
+    <script src="https://unpkg.com"></script>
+    <script src="https://unpkg.com"></script>
+    <script src="https://unpkg.com"></script>
+    <script src="https://jsdelivr.net"></script>
+
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; overflow: hidden; background: #121212; color: #fff; }
+        
+        /* Верхнее меню */
+        header {
+            height: 56px; background: #1e1e1e; border-bottom: 1px solid #333;
+            display: flex; align-items: center; justify-content: space-between; padding: 0 15px; z-index: 1000; position: relative;
+        }
+        .logo { font-weight: bold; font-size: 16px; color: #ff9800; letter-spacing: 0.5px; }
+        .nav-links { display: flex; gap: 8px; align-items: center; }
+        .nav-btn { background: none; border: none; color: #ddd; cursor: pointer; font-size: 13px; padding: 6px 10px; border-radius: 4px; }
+        .nav-btn:hover { background: #333; color: #fff; }
+        .admin-btn { background: #2c2c2c; border: 1px solid #555; color: #ff9800; }
+
+        /* Карта */
+        #map { height: calc(100vh - 56px); width: 100%; z-index: 1; }
+
+        /* Модальные окна */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 2000; align-items: center; justify-content: center; padding: 15px;
+        }
+        .modal-box {
+            background: #222; border: 1px solid #444; border-radius: 8px; max-width: 500px; width: 100%;
+            padding: 25px; position: relative; max-height: 90vh; overflow-y: auto; line-height: 1.5;
+        }
+        .modal-box h2 { margin-top: 0; color: #ff9800; }
+        .btn-primary { background: #ff9800; color: #000; border: none; padding: 10px 16px; font-weight: bold; border-radius: 5px; cursor: pointer; width: 100%; margin-top: 10px; font-size: 14px; }
+        .btn-primary:hover { background: #e68900; }
+        .btn-close { position: absolute; top: 15px; right: 15px; background: none; border: none; color: #aaa; font-size: 20px; cursor: pointer; }
+
+        /* Страница конкретного объекта */
+        #object-page {
+            display: none; position: fixed; top: 56px; right: 0; width: 440px; max-width: 100%;
+            height: calc(100vh - 56px); background: #1c1c1c; border-left: 1px solid #333;
+            z-index: 1500; overflow-y: auto; padding: 20px; box-shadow: -5px 0 15px rgba(0,0,0,0.6);
+        }
+        .cover-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 6px; margin-bottom: 15px; background: #2a2a2a; display: block; }
+        .cat-tag { display: inline-block; background: #333; color: #ff9800; padding: 3px 8px; border-radius: 4px; font-size: 12px; margin-bottom: 10px; }
+        
+        /* Кнопки панорам */
+        .panorama-box { display: flex; gap: 10px; margin-bottom: 15px; }
+        .btn-pano {
+            flex: 1; text-align: center; text-decoration: none; padding: 8px 10px; border-radius: 5px;
+            font-size: 13px; font-weight: bold; background: #2b2b2b; color: #fff; border: 1px solid #444;
+        }
+        .btn-pano:hover { background: #3a3a3a; border-color: #ff9800; }
+
+        .review-card { background: #262626; padding: 12px; border-radius: 6px; margin-bottom: 12px; border: 1px solid #333; }
+        .review-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; color: #ff9800; }
+        .review-img { max-width: 100%; max-height: 200px; border-radius: 4px; margin-top: 8px; display: block; }
+        
+        /* Формы */
+        input[type="text"], textarea, select {
+            width: 100%; padding: 10px; margin-bottom: 10px; background: #2b2b2b;
+            border: 1px solid #444; color: #fff; border-radius: 4px; font-size: 14px;
+        }
+        input[type="file"] { margin-bottom: 10px; color: #ccc; font-size: 13px; }
+
+        /* Кнопки админа */
+        .btn-approve { background: #28a745; color: #fff; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; margin-right: 5px; font-size: 12px; }
+        .btn-delete { background: #dc3545; color: #fff; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .badge-pending { background: #ffc107; color: #000; padding: 2px 6px; font-size: 11px; border-radius: 3px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">КАРТА ОБЪЕКТОВ ГОРОДА</div>
+    <div class="nav-links">
+        <button class="nav-btn" onclick="locateUser()">📍 Где я</button>
+        <button class="nav-btn" onclick="openModal('about-modal')">Правила</button>
+        <button class="nav-btn" onclick="alert('Кликните в любое место на карте, чтобы поставить метку нового объекта!')">+ Добавить</button>
+        <button id="admin-btn" class="nav-btn admin-btn" onclick="adminAuth()">Админ</button>
+    </div>
+</header>
+
+<div id="map"></div>
+
+<!-- Страница конкретного объекта -->
+<div id="object-page">
+    <button class="btn-close" onclick="closeObjectPage()">✕</button>
+    <div id="object-content"></div>
+</div>
+
+<!-- Дисклеймер при первом входе -->
+<div id="disclaimer-modal" class="modal-overlay">
+    <div class="modal-box">
+        <h2>⚠️ Важное предупреждение</h2>
+        <p>Данный ресурс носит исключительно историко-краеведческий и ознакомительный характер.</p>
+        <ul>
+            <li>На карте отмечаются <b>только заброшенные и недействующие</b> объекты.</li>
+            <li>Запрещено публиковать координаты, схемы и фото действующих защитных сооружений ГО и режимных объектов.</li>
+            <li>Администрация не призывает к проникновению на закрытые территории и удаляет спорные метки по первому требованию.</li>
+        </ul>
+        <button class="btn-primary" onclick="acceptDisclaimer()">Я ознакомился и принимаю правила</button>
+    </div>
+</div>
+
+<!-- Окно "Правила и инфо" -->
+<div id="about-modal" class="modal-overlay">
+    <div class="modal-box">
+        <button class="btn-close" onclick="closeModal('about-modal')">✕</button>
+        <h2>О проекте и правилах</h2>
+        <p><b>Как пользоваться картой:</b></p>
+        <p>1. Нажмите на любую иконку на карте, чтобы открыть страницу объекта, посмотреть фото, панораму местности и отзывы.</p>
+        <p>2. Чтобы предложить новую локацию — просто кликните мышкой (или пальцем) в нужное место на карте.</p>
+        <p>3. Используйте поиск по улицам (иконка лупы) и переключатель «Схема / Спутник» в правом верхнем углу.</p>
+        <p><i>Все точки и отзывы проходят обязательную ручную проверку модератором.</i></p>
+    </div>
+</div>
+
+<!-- Окно добавления нового объекта -->
+<div id="add-modal" class="modal-overlay">
+    <div class="modal-box">
+        <button class="btn-close" onclick="closeModal('add-modal')">✕</button>
+        <h2>Предложить объект</h2>
+        <input type="hidden" id="new-lat">
+        <input type="hidden" id="new-lng">
+        <select id="new-category">
+            <option value="Заброшенное укрытие">Заброшенное укрытие / бомбоубежище</option>
+            <option value="Заброшенное здание / завод">Заброшенное здание / завод</option>
+            <option value="Подземный ход / коллектор">Подземный ход / коллектор</option>
+            <option value="Другое">Другое интересное место</option>
+        </select>
+        <input type="text" id="new-title" placeholder="Название объекта">
+        <textarea id="new-desc" rows="4" placeholder="Подробное описание, состояние, как найти (только недействующие объекты!)"></textarea>
+        <div style="font-size: 12px; color: #aaa; margin-bottom: 5px;">Главное фото объекта (до 3 МБ):</div>
+        <input type="file" id="new-photo" accept="image/*">
+        <button class="btn-primary" onclick="submitObject()">Отправить на модерацию</button>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // ВСТАВЬТЕ ВАШИ ДАННЫЕ ИЗ SUPABASE НИЖЕ:
+    const SUPABASE_URL = 'https://trjzzczsqbigmdcttjai.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_R8V_4BtrEGZ-sTdxmoCANA_KwVWtpQj';
+    // ==========================================
+
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // Слои карты (Схема, Спутник, Тёмная)
+    const streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+    });
+    const satellite = L.tileLayer('https://arcgisonline.com{z}/{y}/{x}', {
+        attribution: '&copy; Esri'
+    });
+    const dark = L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; CARTO'
+    });
+
+    // Центр карты (Санкт-Петербург)
+    const map = L.map('map', {
+        center: [59.9343, 30.3351],
+        zoom: 11,
+        layers: [streets]
+    });
+
+    // Переключатель слоёв в правом верхнем углу
+    L.control.layers({
+        "Схема (улицы)": streets,
+        "Спутник": satellite,
+        "Тёмная тема": dark
+    }).addTo(map);
+
+    // Интерактивный поиск по адресам и улицам
+    L.Control.geocoder({
+        defaultMarkGeocode: false,
+        placeholder: 'Поиск улицы или района...',
+        errorMessage: 'Ничего не найдено'
+    }).on('markgeocode', function(e) {
+        map.fitBounds(e.geocode.bbox);
+    }).addTo(map);
+
+    // Кластеризация меток (чтобы при отдалении они красиво группировались)
+    let markersCluster = L.markerClusterGroup();
+    map.addLayer(markersCluster);
+
+    let isAdmin = false;
+
+    // Красная иконка для точек на модерации
+    const pendingIcon = new L.Icon({
+        iconUrl: 'https://githubusercontent.com',
+        shadowUrl: 'https://cloudflare.com',
+        iconSize:,
+        iconAnchor:,
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+
+    // Геолокация пользователя ("Где я")
+    function locateUser() {
+        map.locate({ setView: true, maxZoom: 15 });
+    }
+    map.on('locationfound', function(e) {
+        L.circleMarker(e.latlng, { radius: 8, color: '#ff9800', fillColor: '#ff9800', fillOpacity: 0.8 })
+            .addTo(map).bindPopup('Вы находитесь здесь').openPopup();
+    });
+    map.on('locationerror', function() {
+        alert('Не удалось определить ваше местоположение. Проверьте разрешения браузера.');
+    });
+
+    // Модальные окна
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function closeObjectPage() { document.getElementById('object-page').style.display = 'none'; }
+
+    if (!localStorage.getItem('disclaimerAccepted')) {
+        openModal('disclaimer-modal');
+    }
+    function acceptDisclaimer() {
+        localStorage.setItem('disclaimerAccepted', 'true');
+        closeModal('disclaimer-modal');
+    }
+
+    // Проверка сессии админа
+    async function checkSession() {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session) {
+            isAdmin = true;
+            document.getElementById('admin-btn').innerText = 'Выйти (Админ)';
+        }
+        loadObjects();
+    }
+
+    async function adminAuth() {
+        if (isAdmin) {
+            await supabaseClient.auth.signOut();
+            isAdmin = false;
+            document.getElementById('admin-btn').innerText = 'Админ';
+            closeObjectPage();
+            loadObjects();
+            return;
+        }
+        const email = prompt('Введите Email админа:');
+        const password = prompt('Введите пароль:');
+        if (!email || !password) return;
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) alert('Ошибка входа: ' + error.message);
+        else {
+            isAdmin = true;
+            document.getElementById('admin-btn').innerText = 'Выйти (Админ)';
+            alert('Режим модератора включен! Красные метки ждут проверки.');
+            loadObjects();
+        }
+    }
+
+    // Загрузка меток на карту
+    async function loadObjects() {
+        markersCluster.clearLayers();
+        let query = supabaseClient.from('objects').select('*');
+        if (!isAdmin) query = query.eq('status', 'approved');
+
+        const { data } = await query;
+        if (data) {
+            data.forEach(obj => {
+                const isPending = obj.status === 'pending';
+                const marker = L.marker([obj.lat, obj.lng], isPending ? { icon: pendingIcon } : {});
+                marker.bindTooltip(obj.title);
+                marker.on('click', () => openObjectPage(obj));
+                markersCluster.addLayer(marker);
+            });
+        }
+    }
+
+    // Открытие страницы объекта + панорамы + отзывы
+    async function openObjectPage(obj) {
+        const container = document.getElementById('object-content');
+        document.getElementById('object-page').style.display = 'block';
+
+        const yandexPanoUrl = `https://yandex.ru{obj.lng},${obj.lat}&z=17&l=stv,sta&panorama[point]=${obj.lng},${obj.lat}`;
+        const googlePanoUrl = `https://google.com{obj.lat},${obj.lng}`;
+
+        let adminControls = '';
+        if (isAdmin) {
+            adminControls = `
+                <div style="background:#2a2210; padding:12px; border:1px solid #ffc107; border-radius:6px; margin-bottom:15px;">
+                    <span class="badge-pending">СТАТУС ОБЪЕКТА: ${obj.status === 'pending' ? 'НА ПРОВЕРКЕ' : 'ОДОБРЕН'}</span><br><br>
+                    ${obj.status === 'pending' ? `<button class="btn-approve" onclick="moderateObject(${obj.id}, 'approved')">Одобрить объект</button>` : ''}
+                    <button class="btn-delete" onclick="deleteObject(${obj.id})">Удалить объект</button>
+                </div>
+            `;
+        }
+
+        container.innerHTML = `
+            ${adminControls}
+            <span class="cat-tag">${obj.category || 'Объект'}</span>
+            <h2 style="margin-top:0; color:#ff9800;">${obj.title}</h2>
+            ${obj.cover_url ? `<img src="${obj.cover_url}" class="cover-img">` : ''}
+            
+            <div class="panorama-box">
+                <a href="${yandexPanoUrl}" target="_blank" class="btn-pano">👁 Яндекс.Панорама</a>
+                <a href="${googlePanoUrl}" target="_blank" class="btn-pano">🌍 Google Панорама</a>
+            </div>
+
+            <p style="color:#ddd; line-height:1.5; white-space: pre-wrap;">${obj.description}</p>
+            <hr style="border-color:#333; margin: 20px 0;">
+            <h3 style="margin-top:0;">Отзывы и фото посетителей</h3>
+            <div id="reviews-list">Загрузка отзывов...</div>
+
+            <div style="background:#242424; padding:15px; border-radius:8px; margin-top:20px; border:1px solid #333;">
+                <h4 style="margin-top:0; color:#ff9800;">Оставить свой отзыв / фото</h4>
+                <input type="text" id="rev-author" placeholder="Ваше имя или ник">
+                <textarea id="rev-text" rows="3" placeholder="Напишите отзыв или дополнение..."></textarea>
+                <div style="font-size: 12px; color: #aaa; margin-bottom: 5px;">Прикрепить фото (до 3 МБ):</div>
+                <input type="file" id="rev-photo" accept="image/*">
+                <button class="btn-primary" onclick="submitReview(${obj.id})">Отправить отзыв</button>
+            </div>
+        `;
+
+        loadReviews(obj.id);
+    }
+
+    // Загрузка отзывов
+    async function loadReviews(objectId) {
+        let query = supabaseClient.from('reviews').select('*').eq('object_id', objectId).order('created_at', { ascending: false });
+        if (!isAdmin) query = query.eq('status', 'approved');
+
+        const { data } = await query;
+        const list = document.getElementById('reviews-list');
+        if (!data || data.length === 0) {
+            list.innerHTML = '<p style="color:#888; font-size:14px;">Пока нет одобренных отзывов. Будьте первым!</p>';
+            return;
+        }
+
+        list.innerHTML = data.map(rev => `
+            <div class="review-card">
+                <div class="review-header">
+                    <b>${rev.author || 'Аноним'}</b>
+                    ${rev.status === 'pending' ? '<span class="badge-pending">НА ПРОВЕРКЕ</span>' : ''}
+                </div>
+                <div style="color:#e0e0e0; font-size:14px;">${rev.comment}</div>
+                ${rev.photo_url ? `<img src="${rev.photo_url}" class="review-img">` : ''}
+                ${isAdmin ? `
+                    <div style="margin-top:8px; border-top:1px solid #333; padding-top:8px;">
+                        ${rev.status === 'pending' ? `<button class="btn-approve" onclick="moderateReview(${rev.id}, ${objectId})">Одобрить</button>` : ''}
+                        <button class="btn-delete" onclick="deleteReview(${rev.id}, ${objectId})">Удалить</button>
+                    </div>
+                ` : ''}
+            </div>
+        `).join('');
+    }
+
+    // Загрузка фото в облако
+    async function uploadFile(file) {
+        if (!file) return '';
+        if (file.size > 3 * 1024 * 1024) { alert('Файл больше 3 МБ! Выберите фото поменьше.'); return null; }
+        const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
+        const { error } = await supabaseClient.storage.from('photos').upload(fileName, file);
+        if (error) { alert('Ошибка загрузки фото: ' + error.message); return null; }
+        const { data } = supabaseClient.storage.from('photos').getPublicUrl(fileName);
+        return data.publicUrl;
+    }
+
+    // Клик по карте -> окно добавления
+    map.on('click', (e) => {
+        document.getElementById('new-lat').value = e.latlng.lat;
+        document.getElementById('new-lng').value = e.latlng.lng;
+        openModal('add-modal');
+    });
+
+    async function submitObject() {
+        const category = document.getElementById('new-category').value;
+        const title = document.getElementById('new-title').value;
+        const description = document.getElementById('new-desc').value;
+        const lat = parseFloat(document.getElementById('new-lat').value);
+        const lng = parseFloat(document.getElementById('new-lng').value);
+        const file = document.getElementById('new-photo').files[0];
+
+        if (!title || !description) return alert('Заполните название и описание!');
+        const cover_url = await uploadFile(file);
+        if (cover_url === null) return;
+
+        const { error } = await supabaseClient.from('objects').insert([{ category, title, description, cover_url, lat, lng, status: 'pending' }]);
+        if (error) alert('Ошибка: ' + error.message);
+        else {
+            alert('Объект отправлен! Он появится на карте после проверки модератором.');
+            closeModal('add-modal');
+            document.getElementById('new-title').value = '';
+            document.getElementById('new-desc').value = '';
+            if (isAdmin) loadObjects();
+        }
+    }
+
+    async function submitReview(objectId) {
+        const author = document.getElementById('rev-author').value;
+    async function submitReview(objectId) {
+        const author = document.getElementById('rev-author').value;
+        const comment = document.getElementById('rev-text').value;
+        const file = document.getElementById('rev-photo').files[0];
+
+        if (!comment) return alert('Напишите текст отзыва!');
+        const photo_url = await uploadFile(file);
+        if (photo_url === null) return;
+
+        const { error } = await supabaseClient.from('reviews').insert([{ object_id: objectId, author, comment, photo_url, status: 'pending' }]);
+        if (error) alert('Ошибка: ' + error.message);
+        else {
+            alert('Отзыв отправлен на модерацию!');
+            document.getElementById('rev-text').value = '';
+            if (isAdmin) loadReviews(objectId);
+        }
+    }
+
+    async function moderateObject(id, status) {
+        await supabaseClient.from('objects').update({ status }).eq('id', id);
+        closeObjectPage();
+        loadObjects();
+    }
+
+    async function deleteObject(id) {
+        if (!confirm('Точно удалить объект и все его отзывы?')) return;
+        await supabaseClient.from('objects').delete().eq('id', id);
+        closeObjectPage();
+        loadObjects();
+    }
+
+    async function moderateReview(id, objectId) {
+        await supabaseClient.from('reviews').update({ status: 'approved' }).eq('id', id);
+        loadReviews(objectId);
+    }
+
+    async function deleteReview(id, objectId) {
+        if (!confirm('Удалить отзыв?')) return;
+        await supabaseClient.from('reviews').delete().eq('id', id);
+        loadReviews(objectId);
+    }
+
+    checkSession();
+</script>
+</body>
+</html>
