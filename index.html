@@ -71,7 +71,7 @@
 <div class="filter-panel">
     <button class="filter-btn active" onclick="setFilter('all', this)">Все объекты</button>
     <button class="filter-btn" onclick="setFilter('Заброшенное укрытие', this)"><span class="dot" style="background:#2196f3;"></span>Укрытия / ББ</button>
-    <button class="filter-btn" onclick="setFilter('Заброшенное здание / завод', this)"><span class="dot" style="background:#f44336;"></span>Здания / Заводы</button>
+       <button class="filter-btn" onclick="setFilter('Заброшенное здание / завод', this)"><span class="dot" style="background:#4caf50;"></span>Здания / Заводы</button>
     <button class="filter-btn" onclick="setFilter('Подземный ход', this)"><span class="dot" style="background:#ffeb3b;"></span>Подземка</button>
     <button class="filter-btn" onclick="setFilter('Другое', this)"><span class="dot" style="background:#9c27b0;"></span>Другое</button>
 </div>
@@ -250,17 +250,24 @@
        let allObjectsCache = [];
     let currentFilter = 'all';
 
-    function getCategoryIcon(category, isPending) {
+        function getCategoryIcon(category, isPending) {
+        if (isPending) {
+            return new L.DivIcon({
+                className: 'custom-pending-pin',
+                html: '<div style="background:#ff0055;color:#fff;font-weight:bold;font-size:12px;line-height:18px;text-align:center;width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 10px #ff0055;">?</div>',
+                iconSize: Array.of(22, 22),
+                iconAnchor: Array.of(11, 11)
+            });
+        }
+
         let color = '#2196f3';
-        if (category === 'Заброшенное здание / завод') color = '#f44336';
+        if (category === 'Заброшенное здание / завод') color = '#4caf50';
         else if (category === 'Подземный ход') color = '#ffeb3b';
         else if (category === 'Другое') color = '#9c27b0';
 
-        let borderStyle = isPending ? 'border: 3px dashed #ff9800; box-shadow: 0 0 10px #ff9800;' : 'border: 2px solid #fff; box-shadow: 0 0 5px #000;';
-
         return new L.DivIcon({
             className: 'custom-cat-pin',
-            html: '<div style="background:' + color + ';width:18px;height:18px;border-radius:50%;' + borderStyle + '"></div>',
+            html: '<div style="background:' + color + ';width:18px;height:18px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 5px #000;"></div>',
             iconSize: Array.of(18, 18),
             iconAnchor: Array.of(9, 9)
         });
