@@ -69,11 +69,12 @@
 
 <div id="map"></div>
 <div class="filter-panel">
-    <button class="filter-btn active" onclick="setFilter('all', this)">Все объекты</button>
-    <button class="filter-btn" onclick="setFilter('Заброшенное укрытие', this)"><span class="dot" style="background:#2196f3;"></span>Укрытия / ББ</button>
-       <button class="filter-btn" onclick="setFilter('Заброшенное здание / завод', this)"><span class="dot" style="background:#4caf50;"></span>Здания / Заводы</button>
-    <button class="filter-btn" onclick="setFilter('Подземный ход', this)"><span class="dot" style="background:#ffeb3b;"></span>Подземка</button>
-    <button class="filter-btn" onclick="setFilter('Другое', this)"><span class="dot" style="background:#9c27b0;"></span>Другое</button>
+    <button class="filter-btn active" onclick="setFilter('all', this)">Все (<span id="cnt-all">0</span>)</button>
+    <button class="filter-btn" onclick="setFilter('Заброшенное укрытие', this)"><span class="dot" style="background:#2196f3;"></span>Укрытия / ББ (<span id="cnt-shelter">0</span>)</button>
+    <button class="filter-btn" onclick="setFilter('Заброшенное здание / завод', this)"><span class="dot" style="background:#4caf50;"></span>Здания / Заводы (<span id="cnt-building">0</span>)</button>
+    <button class="filter-btn" onclick="setFilter('Подземный ход', this)"><span class="dot" style="background:#ffeb3b;"></span>Подземка (<span id="cnt-underground">0</span>)</button>
+    <button class="filter-btn" onclick="setFilter('Другое', this)"><span class="dot" style="background:#9c27b0;"></span>Другое (<span id="cnt-other">0</span>)</button>
+    <button id="btn-filter-pending" class="filter-btn" style="display:none; border-color:#ff0055;" onclick="setFilter('pending_only', this)"><span class="dot" style="background:#ff0055;"></span>На проверке (<span id="cnt-pending">0</span>)</button>
 </div>
 
 <div id="object-page">
@@ -273,11 +274,38 @@
         });
     }
 
-    function setFilter(category, btnElement) {
+        function setFilter(category, btnElement) {
         currentFilter = category;
         document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
         if (btnElement) btnElement.classList.add('active');
         renderMarkers();
+    }
+
+    function updateCounters() {
+        let cAll = 0, cShelter = 0, cBuilding = 0, cUnder = 0, cOther = 0, cPending = 0;
+
+        allObjectsCache.forEach(obj => {
+            if (obj.status === 'pending') {
+                cPending++;
+            } else {
+                cAll++;
+                const cat = obj.category || 'Заброшенное укрытие';
+                if (cat === 'Заброшенное здание / завод') cBuilding++;
+                else if (cat === 'Подземный ход') cUnder++;
+                else if (cat === 'Другое') cOther++;
+                else cShelter++;
+            }
+        });
+
+        document.getElementById('cnt-all').innerText = cAll;
+        document.getElementById('cnt-shelter').innerText = cShelter;
+        document.getElementById('cnt-building').innerText = cBuilding;
+        document.getElementById('cnt-underground').innerText = cUnder;
+        document.getElementById('cnt-other').innerText = cOther;
+        document.getElementById('cnt-pending').innerText = cPending;
+
+        const pendingBtn = document.getElementById('btn-filter-pending');
+        if (pendingBtn) pendingBtn.style.display = isAdmin ? 'flex' : 'none';
     }
 
     async function loadObjects() {
@@ -286,6 +314,7 @@
         const { data } = await q;
         if (data) {
             allObjectsCache = data;
+            updateCounters();
             renderMarkers();
         }
     }
@@ -293,16 +322,21 @@
     function renderMarkers() {
         markersLayer.clearLayers();
         allObjectsCache.forEach(obj => {
-            const cat = obj.category || 'Заброшенное укрытие';
-            if (currentFilter !== 'all' && cat !== currentFilter) return;
-
             const isPending = (obj.status === 'pending');
+            const cat = obj.category || 'Заброшенное укрытие';
+
+            if (currentFilter === 'pending_only') {
+                if (!isPending) return;
+            } else {
+                if (isPending && !isAdmin) return;
+                if (currentFilter !== 'all' && cat !== currentFilter) return;
+            }
+
             const m = L.marker(Array.of(obj.lat, obj.lng), { icon: getCategoryIcon(cat, isPending) }).addTo(markersLayer);
             m.bindTooltip(obj.title + ' [' + cat + ']');
             m.on('click', () => openObjectPage(obj));
         });
     }
-
 
     async function openObjectPage(obj) {
         const c = document.getElementById('object-content');
@@ -365,12 +399,45 @@
         l.innerHTML = html;
     }
 
+       function compressImage(file) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (event) => {
+                const img = new Image();
+                img.src = event.target.result;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 1280;
+                    let w = img.width;
+                    let h = img.height;
+
+                    if (w > maxW) {
+                        h = Math.round((h * maxW) / w);
+                        w = maxW;
+                    }
+
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    canvas.toBlob((blob) => {
+                        resolve(blob || file);
+                    }, 'image/jpeg', 0.8);
+                };
+                img.onerror = () => resolve(file);
+            };
+            reader.onerror = () => resolve(file);
+        });
+    }
+
     async function uploadFile(file) {
         if (!file) return '';
-        if (file.size > 3145728) { alert('Макс 3 МБ'); return null; }
-        const name = Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9.]/g, '');
-        const { error } = await sb.storage.from('photos').upload(name, file);
-        if (error) { alert(error.message); return null; }
+        const compressedBlob = await compressImage(file);
+        const name = Date.now() + '.jpg';
+        const { error } = await sb.storage.from('photos').upload(name, compressedBlob, { contentType: 'image/jpeg' });
+        if (error) { alert('Ошибка загрузки: ' + error.message); return null; }
         return sb.storage.from('photos').getPublicUrl(name).data.publicUrl;
     }
 
