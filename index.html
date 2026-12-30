@@ -235,8 +235,9 @@
         if (session && session.user) {
             currentUser = session.user;
             isAdmin = (currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
-            currentNick = isAdmin ? 'Админ' : (currentUser.user_metadata?.nickname || currentUser.email.split('@').at(0));
-            document.getElementById('user-btn').innerText = isAdmin ? '👑 Админ (Выйти)' : '👤 ' + currentNick;
+                       currentNick = currentUser.user_metadata?.nickname || (isAdmin ? 'Старый бог' : currentUser.email.split('@').at(0));
+            document.getElementById('user-btn').innerText = '👤 ' + currentNick;
+
             closeModal('auth-modal');
             loadObjects();
         } else {
