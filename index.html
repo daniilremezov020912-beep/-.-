@@ -48,6 +48,14 @@
         }
         .search-item { padding: 8px 12px; font-size: 13px; cursor: pointer; border-bottom: 1px solid #333; }
         .search-item:hover { background: #333; color: #ff9800; }
+        .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-bottom: 10px; }
+        .st-open { background: rgba(40, 167, 69, 0.2); color: #4caf50; border: 1px solid #4caf50; }
+        .st-hard { background: rgba(255, 193, 7, 0.2); color: #ffc107; border: 1px solid #ffc107; }
+        .st-closed { background: rgba(220, 53, 69, 0.2); color: #f44336; border: 1px solid #f44336; }
+        .cover-img, .review-img { cursor: zoom-in; transition: 0.2s; }
+        .cover-img:hover, .review-img:hover { opacity: 0.9; }
+        #lightbox { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 3000; align-items: center; justify-content: center; cursor: zoom-out; padding: 15px; }
+        #lightbox img { max-width: 100%; max-height: 100%; border-radius: 6px; box-shadow: 0 0 25px rgba(0,0,0,0.8); }
 
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 2000; align-items: center; justify-content: center; padding: 15px; }
         .modal-box { background: #222; border: 1px solid #444; border-radius: 8px; max-width: 440px; width: 100%; padding: 25px; position: relative; max-height: 90vh; overflow-y: auto; line-height: 1.5; }
@@ -150,11 +158,19 @@
                         <option value="Другое">Другое интересное место</option>
 
         </select>
+                <select id="new-status">
+            <option value="Открыто">Статус: Открыто / свободный залаз</option>
+            <option value="Сложный залаз">Статус: Сложный залаз / нужна снаряга</option>
+            <option value="Заварено / охрана">Статус: Заварено / охраняется</option>
+        </select>
         <input type="text" id="new-title" placeholder="Название объекта">
         <textarea id="new-desc" rows="3" placeholder="Описание и состояние (только недействующие объекты!)"></textarea>
         <input type="file" id="new-photo" accept="image/*">
         <button class="btn-primary" onclick="submitObject()">Отправить на модерацию</button>
     </div>
+</div>
+<div id="lightbox" onclick="this.style.display='none'">
+    <img id="lightbox-img" src="">
 </div>
 
 <script>
@@ -385,49 +401,64 @@
         document.getElementById('search-results').style.display = 'none';
         const obj = allObjectsCache.find(o => o.id === id);
         if (obj) {
-            map.setView(Array.of(obj.lat, obj.lng), 15);
-            openObjectPage(obj);
-        }
+             function openLightbox(src) {
+        document.getElementById('lightbox-img').src = src;
+        document.getElementById('lightbox').style.display = 'flex';
     }
 
-    function copyObjectLink(id) {
-        const url = window.location.origin + window.location.pathname + '#obj=' + id;
-        navigator.clipboard.writeText(url).then(() => alert('Ссылка на объект скопирована!'));
+    async function updateAccessStatus(id, newStatus) {
+        await sb.from('objects').update({ access_status: newStatus }).eq('id', id);
+        const obj = allObjectsCache.find(o => o.id === id);
+        if (obj) {
+            obj.access_status = newStatus;
+            openObjectPage(obj);
+        }
     }
 
     async function openObjectPage(obj) {
         const c = document.getElementById('object-content');
         document.getElementById('object-page').style.display = 'block';
         const yUrl = 'https://' + 'yandex.ru/maps/?ll=' + obj.lng + ',' + obj.lat + '&z=17&l=stv,sta&panorama[point]=' + obj.lng + ',' + obj.lat;
-              var gBase = 'www.google';
+        var gBase = 'www.google';
         const gUrl = 'https://' + gBase + '.com/maps/@?api=1&map_action=pano&viewpoint=' + obj.lat + ',' + obj.lng;
+        const routeUrl = 'https://' + 'yandex.ru/maps/?rtext=~' + obj.lat + ',' + obj.lng + '&rtt=mt';
 
+        const st = obj.access_status || 'Открыто';
+        let stClass = 'st-open';
+        if (st.includes('Сложный')) stClass = 'st-hard';
+        else if (st.includes('Заварено')) stClass = 'st-closed';
 
         let adm = '';
         if (isAdmin) {
-            adm = '<div style="background:#2a2210;padding:10px;border:1px solid #ffc107;margin-bottom:15px;">' +
+            adm = '<div style="background:#2a2210;padding:10px;border:1px solid #ffc107;margin-bottom:15px;border-radius:6px;">' +
                   '<span class="badge-pending">' + obj.status + '</span><br><br>' +
                   (obj.status === 'pending' ? '<button class="btn-approve" onclick="modObj(' + obj.id + ')">Одобрить</button>' : '') +
-                  '<button class="btn-delete" onclick="delObj(' + obj.id + ')">Удалить</button></div>';
+                  '<button class="btn-delete" onclick="delObj(' + obj.id + ')">Удалить</button>' +
+                  '<div style="margin-top:10px;padding-top:8px;border-top:1px solid #444;font-size:12px;">Сменить статус:<br>' +
+                  '<button class="btn-approve" style="background:#2e7d32;margin-top:4px;" onclick="updateAccessStatus(' + obj.id + ', \'Открыто\')">Открыто</button>' +
+                  '<button class="btn-approve" style="background:#f57f17;margin-top:4px;" onclick="updateAccessStatus(' + obj.id + ', \'Сложный залаз\')">Сложный</button>' +
+                  '<button class="btn-delete" style="margin-top:4px;" onclick="updateAccessStatus(' + obj.id + ', \'Заварено / охрана\')">Заварено</button>' +
+                  '</div></div>';
         }
 
-        let imgHtml = obj.cover_url ? '<img src="' + obj.cover_url + '" class="cover-img">' : '';
+        let imgHtml = obj.cover_url ? '<img src="' + obj.cover_url + '" class="cover-img" onclick="openLightbox(this.src)">' : '';
 
         c.innerHTML = adm +
-            '<h2 style="color:#ff9800;margin-top:0;margin-bottom:4px;">' + obj.title + '</h2>' +
+            '<h2 style="color:#ff9800;margin-top:0;margin-bottom:6px;">' + obj.title + '</h2>' +
+            '<span class="status-badge ' + stClass + '">' + st + '</span> ' +
             '<span class="author-tag">Добавил: <b>' + (obj.author || 'Аноним') + '</b></span>' +
             imgHtml +
-            '<div class="panorama-box">' +
-            '<a href="' + yUrl + '" target="_blank" class="btn-pano">👁 Яндекс.Панорама</a>' +
-            '<a href="' + gUrl + '" target="_blank" class="btn-pano">🌍 Google Панорама</a>' +
-                        '<button class="btn-pano" style="cursor:pointer;" onclick="copyObjectLink(' + obj.id + ')">Ссылка</button>' +
-
+            '<div class="panorama-box" style="flex-wrap:wrap;">' +
+            '<a href="' + routeUrl + '" target="_blank" class="btn-pano" style="border-color:#ff9800;color:#ff9800;">Маршрут</a>' +
+            '<a href="' + yUrl + '" target="_blank" class="btn-pano">Яндекс.Панорама</a>' +
+            '<a href="' + gUrl + '" target="_blank" class="btn-pano">Google Панорама</a>' +
+            '<button class="btn-pano" style="cursor:pointer;" onclick="copyObjectLink(' + obj.id + ')">Ссылка</button>' +
             '</div>' +
-            '<p>' + obj.description + '</p>' +
+            '<p style="line-height:1.5;">' + obj.description + '</p>' +
             '<hr style="border-color:#333"><h3>Отзывы</h3>' +
             '<div id="reviews-list">Загрузка...</div>' +
-            '<div style="background:#242424;padding:12px;margin-top:15px;">' +
-            '<h4>Оставить отзыв от имени: ' + currentNick + '</h4>' +
+            '<div style="background:#242424;padding:12px;margin-top:15px;border-radius:6px;">' +
+            '<h4 style="margin-top:0;">Оставить отзыв от имени: ' + currentNick + '</h4>' +
             '<textarea id="rev-text" rows="2" placeholder="Ваш отзыв"></textarea>' +
             '<input type="file" id="rev-photo" accept="image/*">' +
             '<button class="btn-primary" onclick="submitReview(' + obj.id + ')">Отправить</button></div>';
@@ -447,7 +478,7 @@
             html += '<div class="review-card"><b style="color:#ff9800;">' + (r.author || 'Аноним') + '</b> ';
             if (r.status === 'pending') html += '<span class="badge-pending">ПРОВЕРКА</span>';
             html += '<p>' + r.comment + '</p>';
-            if (r.photo_url) html += '<img src="' + r.photo_url + '" class="review-img">';
+            if (r.photo_url) html += '<img src="' + r.photo_url + '" class="review-img" onclick="openLightbox(this.src)">';
             if (isAdmin) {
                 html += '<div style="margin-top:8px;">';
                 if (r.status === 'pending') html += '<button class="btn-approve" onclick="modRev(' + r.id + ',' + id + ')">Одобрить</button>';
@@ -457,6 +488,7 @@
         });
         l.innerHTML = html;
     }
+
 
        function compressImage(file) {
         return new Promise((resolve) => {
@@ -507,8 +539,9 @@
         openModal('add-modal');
     });
 
-    async function submitObject() {
+        async function submitObject() {
         const category = document.getElementById('new-category').value;
+        const access_status = document.getElementById('new-status').value;
         const title = document.getElementById('new-title').value;
         const description = document.getElementById('new-desc').value;
         const lat = parseFloat(document.getElementById('new-lat').value);
@@ -516,10 +549,11 @@
         if (!title || !description) return alert('Заполните поля');
         const cover_url = await uploadFile(document.getElementById('new-photo').files.item(0));
         if (cover_url === null) return;
-        const { error } = await sb.from('objects').insert(Array.of({ category, title, description, cover_url, lat, lng, author: currentNick, status: 'pending' }));
+        const { error } = await sb.from('objects').insert(Array.of({ category, access_status, title, description, cover_url, lat, lng, author: currentNick, status: 'pending' }));
         if (error) alert(error.message);
         else { alert('Отправлено на проверку!'); closeModal('add-modal'); if (isAdmin) loadObjects(); }
     }
+
 
     async function submitReview(object_id) {
         const comment = document.getElementById('rev-text').value;
