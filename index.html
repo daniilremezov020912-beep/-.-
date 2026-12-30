@@ -397,10 +397,20 @@
         resBox.style.display = 'block';
     }
 
-    function focusObject(id) {
+        function focusObject(id) {
         document.getElementById('search-results').style.display = 'none';
         const obj = allObjectsCache.find(o => o.id === id);
         if (obj) {
+            map.setView(Array.of(obj.lat, obj.lng), 15);
+            openObjectPage(obj);
+        }
+    }
+
+    function copyObjectLink(id) {
+        const url = window.location.origin + window.location.pathname + '#obj=' + id;
+        navigator.clipboard.writeText(url).then(() => alert('Ссылка на объект скопирована!'));
+    }
+
              function openLightbox(src) {
         document.getElementById('lightbox-img').src = src;
         document.getElementById('lightbox').style.display = 'flex';
