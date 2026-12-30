@@ -165,7 +165,7 @@
 
         if (!email || !password) return alert('Введите Email и пароль!');
 
-        if (isRegisterMode) {
+               if (isRegisterMode) {
             if (!nick) return alert('Придумайте Никнейм!');
             const { data, error } = await sb.auth.signUp({
                 email: email,
@@ -173,10 +173,15 @@
                 options: { data: { nickname: nick } }
             });
             if (error) return alert('Ошибка регистрации: ' + error.message);
-            alert('Регистрация успешна!');
+            if (!data.session) {
+                const loginRes = await sb.auth.signInWithPassword({ email: email, password: password });
+                if (loginRes.error) return alert('Аккаунт создан, нажмите "Уже есть аккаунт? Войти"!');
+            }
+            alert('Добро пожаловать, ' + nick + '!');
             closeModal('auth-modal');
             checkSession();
         } else {
+
             const { data, error } = await sb.auth.signInWithPassword({ email: email, password: password });
             if (error) return alert('Ошибка входа: ' + error.message);
             closeModal('auth-modal');
