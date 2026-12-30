@@ -56,6 +56,23 @@
         .cover-img:hover, .review-img:hover { opacity: 0.9; }
         #lightbox { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 3000; align-items: center; justify-content: center; cursor: zoom-out; padding: 15px; }
         #lightbox img { max-width: 100%; max-height: 100%; border-radius: 6px; box-shadow: 0 0 25px rgba(0,0,0,0.8); }
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-content {
+            display: none; position: absolute; right: 0; top: 42px; background: #1e1e1e;
+            border: 1px solid #444; border-radius: 6px; min-width: 170px; z-index: 2500;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.7); overflow: hidden;
+        }
+        .dropdown-content button {
+            width: 100%; text-align: left; background: none; border: none; color: #ddd;
+            padding: 10px 14px; font-size: 13px; cursor: pointer; border-bottom: 1px solid #2c2c2c;
+        }
+        .dropdown-content button:hover { background: #333; color: #ff9800; }
+        .leader-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 12px; background: #262626; border: 1px solid #333;
+            border-radius: 6px; margin-bottom: 8px; font-size: 14px;
+        }
+        .leader-count { background: #ff9800; color: #000; font-weight: bold; padding: 2px 8px; border-radius: 12px; font-size: 12px; }
 
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 2000; align-items: center; justify-content: center; padding: 15px; }
         .modal-box { background: #222; border: 1px solid #444; border-radius: 8px; max-width: 440px; width: 100%; padding: 25px; position: relative; max-height: 90vh; overflow-y: auto; line-height: 1.5; }
@@ -81,11 +98,18 @@
 <header>
     <div class="logo">КАРТА ОБЪЕКТОВ</div>
     <div class="nav-links">
-        <button class="nav-btn" onclick="locateUser()"> Где я</button>
-        <button class="nav-btn" onclick="openModal('about-modal')">Правила</button>
         <button class="nav-btn" onclick="alert('Кликните в любое место на карте, чтобы поставить метку!')">+ Добавить</button>
+        <div class="dropdown">
+            <button class="nav-btn" onclick="toggleMenu()">☰ Меню</button>
+            <div id="main-menu" class="dropdown-content">
+                <button onclick="locateUser(); toggleMenu();"> Где я</button>
+                <button onclick="openLeaderboard(); toggleMenu();"> Топ иследователей</button>
+                <button onclick="openModal('about-modal'); toggleMenu();"> Правила</button>
+            </div>
+        </div>
         <button id="user-btn" class="user-badge" onclick="logoutUser()">Вход</button>
     </div>
+
 </header>
 
 <div id="map"></div>
@@ -172,6 +196,14 @@
 <div id="lightbox" onclick="this.style.display='none'">
     <img id="lightbox-img" src="">
 </div>
+<div id="leaders-modal" class="modal-overlay">
+    <div class="modal-box">
+        <button class="btn-close" onclick="closeModal('leaders-modal')">✕</button>
+        <h2> Топ исследователей</h2>
+        <p style="color:#aaa; font-size:13px; margin-top:-10px;">Рейтинг по количеству одобренных объектов на карте:</p>
+        <div id="leaders-list"></div>
+    </div>
+</div>
 
 <script>
     // ВСТАВЬ СВОИ КЛЮЧИ SUPABASE НИЖЕ:
@@ -210,6 +242,37 @@
     function openModal(id) { document.getElementById(id).style.display = 'flex'; }
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
     function closeObjectPage() { document.getElementById('object-page').style.display = 'none'; }
+    function toggleMenu() {
+        const m = document.getElementById('main-menu');
+        m.style.display = (m.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function getAuthorCount(authorName) {
+        if (!authorName) return 0;
+        return allObjectsCache.filter(o => o.status === 'approved' && o.author === authorName).length;
+    }
+
+    function openLeaderboard() {
+        const counts = {};
+        allObjectsCache.forEach(obj => {
+            if (obj.status !== 'approved') return;
+            const name = obj.author || 'Аноним';
+            counts[name] = (counts[name] || 0) + 1;
+        });
+
+        const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        const list = document.getElementById('leaders-list');
+
+        if (!sorted.length) {
+            list.innerHTML = '<p style="color:#888;">Пока нет одобренных объектов.</p>';
+        } else {
+            list.innerHTML = sorted.map((item, idx) => {
+                let medal = (idx === 0) ? '🥇 ' : (idx === 1) ? '🥈 ' : (idx === 2) ? '🥉 ' : (idx + 1) + '. ';
+                return '<div class="leader-row"><span>' + medal + '<b>' + item[0] + '</b></span><span class="leader-count">' + item[1] + ' шт.</span></div>';
+            }).join('');
+        }
+        openModal('leaders-modal');
+    }
 
     function toggleAuthMode() {
         isRegisterMode = !isRegisterMode;
@@ -456,7 +519,7 @@
         c.innerHTML = adm +
             '<h2 style="color:#ff9800;margin-top:0;margin-bottom:6px;">' + obj.title + '</h2>' +
             '<span class="status-badge ' + stClass + '">' + st + '</span> ' +
-            '<span class="author-tag">Добавил: <b>' + (obj.author || 'Аноним') + '</b></span>' +
+                  '<span class="author-tag">Добавил: <b>' + (obj.author || 'Аноним') + '</b> (всего точек: ' + getAuthorCount(obj.author) + ')</span>' +
             imgHtml +
             '<div class="panorama-box" style="flex-wrap:wrap;">' +
             '<a href="' + routeUrl + '" target="_blank" class="btn-pano" style="border-color:#ff9800;color:#ff9800;">Маршрут</a>' +
