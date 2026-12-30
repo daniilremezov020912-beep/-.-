@@ -115,15 +115,18 @@
 
 <script>
     // ВСТАВЬ СВОИ КЛЮЧИ SUPABASE НИЖЕ:
-    const SUPABASE_URL = 'ВАШ_URL';
-    const SUPABASE_KEY = 'ВАШ_КЛЮЧ';
+    const SUPABASE_URL = 'https://trjzzczsqbigmdcttjai.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_R8V_4BtrEGZ-sTdxmoCANA_KwVWtpQj';
     const ADMIN_EMAIL = 'Daniilremezov020912@gmail.com';
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+ 
+       const streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png');
+         var s1 = 'server.arcgisonline';
+    var s2 = 'basemaps.cartocdn';
+    const satellite = L.tileLayer('https://' + s1 + '.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}');
+    const dark = L.tileLayer('https://{s}.' + s2 + '.com/dark_all/{z}/{x}/{y}{r}.png');
 
-    var satBase = 'https://' + 'https://arcgisonline.com{z}/{y}/{x}';
-    const streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png');
-    const satellite = L.tileLayer(satBase);
-    const dark = L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png');
+
 
     const map = L.map('map', { center: Array.of(59.9343, 30.3351), zoom: 11, layers: Array.of(streets) });
     L.control.layers({ "Схема": streets, "Спутник": satellite, "Тёмная": dark }).addTo(map);
