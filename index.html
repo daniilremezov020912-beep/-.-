@@ -20,8 +20,11 @@
         .nav-btn:hover { background: #333; }
         .user-badge { background: #2c2c2c; border: 1px solid #555; color: #ff9800; padding: 5px 10px; border-radius: 4px; font-size: 13px; cursor: pointer; }
         #map { height: calc(100vh - 56px); width: 100%; z-index: 1; }
-                 .top-controls {
-            position: fixed; top: 66px; left: 54px; right: 12px; z-index: 1000;
+                       .top-controls {
+            position: fixed; top: 66px; left: 54px; right: 65px; z-index: 1000;
+            display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+        }
+
             display: flex; flex-direction: column; gap: 6px; pointer-events: none;
         }
         .filter-panel {
@@ -97,7 +100,7 @@
             header { padding: 0 8px; }
             .logo { font-size: 13px; max-width: 110px; line-height: 1.1; }
             .nav-btn, .user-badge { font-size: 12px; padding: 5px 7px; }
-            .top-controls { left: 10px; right: 10px; top: 62px; }
+                     .top-controls { left: 10px; right: 60px; top: 62px; }
             .leaflet-top.leaflet-left { top: 145px; }
         }
 
