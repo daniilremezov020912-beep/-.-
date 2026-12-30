@@ -35,6 +35,19 @@
         .filter-btn.active { background: #ff9800; color: #000; font-weight: bold; border-color: #ff9800; }
         .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid #fff; }
         .dark-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
+        .search-box {
+            position: fixed; top: 115px; left: 55px; z-index: 1000; width: 260px; max-width: calc(100% - 70px);
+        }
+        .search-input {
+            width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #444;
+            background: rgba(30, 30, 30, 0.95); color: #fff; font-size: 13px; margin-bottom: 0;
+        }
+        .search-results {
+            background: #222; border: 1px solid #444; border-radius: 6px; margin-top: 4px;
+            max-height: 200px; overflow-y: auto; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+        }
+        .search-item { padding: 8px 12px; font-size: 13px; cursor: pointer; border-bottom: 1px solid #333; }
+        .search-item:hover { background: #333; color: #ff9800; }
 
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 2000; align-items: center; justify-content: center; padding: 15px; }
         .modal-box { background: #222; border: 1px solid #444; border-radius: 8px; max-width: 440px; width: 100%; padding: 25px; position: relative; max-height: 90vh; overflow-y: auto; line-height: 1.5; }
@@ -75,6 +88,10 @@
     <button class="filter-btn" onclick="setFilter('Подземный ход', this)"><span class="dot" style="background:#ffeb3b;"></span>Подземка (<span id="cnt-underground">0</span>)</button>
     <button class="filter-btn" onclick="setFilter('Другое', this)"><span class="dot" style="background:#9c27b0;"></span>Другое (<span id="cnt-other">0</span>)</button>
     <button id="btn-filter-pending" class="filter-btn" style="display:none; border-color:#ff0055;" onclick="setFilter('pending_only', this)"><span class="dot" style="background:#ff0055;"></span>На проверке (<span id="cnt-pending">0</span>)</button>
+</div>
+<div class="search-box">
+    <input type="text" id="search-input" class="search-input" placeholder="Поиск по названию или автору..." oninput="searchObjects()">
+    <div id="search-results" class="search-results"></div>
 </div>
 
 <div id="object-page">
@@ -317,6 +334,11 @@
             allObjectsCache = data;
             updateCounters();
             renderMarkers();
+                        if (window.location.hash.startsWith('#obj=')) {
+                const targetId = parseInt(window.location.hash.replace('#obj=', ''));
+                focusObject(targetId);
+            }
+
         }
     }
 
@@ -337,6 +359,39 @@
             m.bindTooltip(obj.title + ' [' + cat + ']');
             m.on('click', () => openObjectPage(obj));
         });
+    }
+    function searchObjects() {
+        const q = document.getElementById('search-input').value.trim().toLowerCase();
+        const resBox = document.getElementById('search-results');
+        if (!q) { resBox.style.display = 'none'; return; }
+
+        const matches = allObjectsCache.filter(obj => {
+            if (obj.status === 'pending' && !isAdmin) return false;
+            return (obj.title && obj.title.toLowerCase().includes(q)) || (obj.author && obj.author.toLowerCase().includes(q));
+        });
+
+        if (!matches.length) {
+            resBox.innerHTML = '<div class="search-item" style="color:#888;">Ничего не найдено</div>';
+        } else {
+            resBox.innerHTML = matches.map(obj => 
+                '<div class="search-item" onclick="focusObject(' + obj.id + ')"><b>' + obj.title + '</b> <span style="color:#888;font-size:11px;">(' + (obj.author || 'Аноним') + ')</span></div>'
+            ).join('');
+        }
+        resBox.style.display = 'block';
+    }
+
+    function focusObject(id) {
+        document.getElementById('search-results').style.display = 'none';
+        const obj = allObjectsCache.find(o => o.id === id);
+        if (obj) {
+            map.setView(Array.of(obj.lat, obj.lng), 15);
+            openObjectPage(obj);
+        }
+    }
+
+    function copyObjectLink(id) {
+        const url = window.location.origin + window.location.pathname + '#obj=' + id;
+        navigator.clipboard.writeText(url).then(() => alert('Ссылка на объект скопирована!'));
     }
 
     async function openObjectPage(obj) {
@@ -364,6 +419,8 @@
             '<div class="panorama-box">' +
             '<a href="' + yUrl + '" target="_blank" class="btn-pano">👁 Яндекс.Панорама</a>' +
             '<a href="' + gUrl + '" target="_blank" class="btn-pano">🌍 Google Панорама</a>' +
+                        '<button class="btn-pano" style="cursor:pointer;" onclick="copyObjectLink(' + obj.id + ')">Ссылка</button>' +
+
             '</div>' +
             '<p>' + obj.description + '</p>' +
             '<hr style="border-color:#333"><h3>Отзывы</h3>' +
