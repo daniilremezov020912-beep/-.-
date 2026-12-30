@@ -19,7 +19,6 @@
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { margin: 0; overflow: hidden; background: #121212; color: #fff; }
         
-        /* Верхнее меню */
         header {
             height: 56px; background: #1e1e1e; border-bottom: 1px solid #333;
             display: flex; align-items: center; justify-content: space-between; padding: 0 15px; z-index: 1000; position: relative;
@@ -30,10 +29,8 @@
         .nav-btn:hover { background: #333; color: #fff; }
         .admin-btn { background: #2c2c2c; border: 1px solid #555; color: #ff9800; }
 
-        /* Карта */
-        #map { height: calc(100vh - 56px); width: 100%; z-index: 1; }
+        #map { height: calc(100vh - 56px); width: 100%; z-index: 1; background: #1a1a1a; }
 
-        /* Модальные окна */
         .modal-overlay {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0,0,0,0.85); z-index: 2000; align-items: center; justify-content: center; padding: 15px;
@@ -47,7 +44,6 @@
         .btn-primary:hover { background: #e68900; }
         .btn-close { position: absolute; top: 15px; right: 15px; background: none; border: none; color: #aaa; font-size: 20px; cursor: pointer; }
 
-        /* Страница конкретного объекта */
         #object-page {
             display: none; position: fixed; top: 56px; right: 0; width: 440px; max-width: 100%;
             height: calc(100vh - 56px); background: #1c1c1c; border-left: 1px solid #333;
@@ -56,7 +52,6 @@
         .cover-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 6px; margin-bottom: 15px; background: #2a2a2a; display: block; }
         .cat-tag { display: inline-block; background: #333; color: #ff9800; padding: 3px 8px; border-radius: 4px; font-size: 12px; margin-bottom: 10px; }
         
-        /* Кнопки панорам */
         .panorama-box { display: flex; gap: 10px; margin-bottom: 15px; }
         .btn-pano {
             flex: 1; text-align: center; text-decoration: none; padding: 8px 10px; border-radius: 5px;
@@ -68,14 +63,12 @@
         .review-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; color: #ff9800; }
         .review-img { max-width: 100%; max-height: 200px; border-radius: 4px; margin-top: 8px; display: block; }
         
-        /* Формы */
         input[type="text"], textarea, select {
             width: 100%; padding: 10px; margin-bottom: 10px; background: #2b2b2b;
             border: 1px solid #444; color: #fff; border-radius: 4px; font-size: 14px;
         }
         input[type="file"] { margin-bottom: 10px; color: #ccc; font-size: 13px; }
 
-        /* Кнопки админа */
         .btn-approve { background: #28a745; color: #fff; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; margin-right: 5px; font-size: 12px; }
         .btn-delete { background: #dc3545; color: #fff; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
         .badge-pending { background: #ffc107; color: #000; padding: 2px 6px; font-size: 11px; border-radius: 3px; font-weight: bold; }
@@ -95,13 +88,11 @@
 
 <div id="map"></div>
 
-<!-- Страница конкретного объекта -->
 <div id="object-page">
     <button class="btn-close" onclick="closeObjectPage()">✕</button>
     <div id="object-content"></div>
 </div>
 
-<!-- Дисклеймер при первом входе -->
 <div id="disclaimer-modal" class="modal-overlay">
     <div class="modal-box">
         <h2>⚠️ Важное предупреждение</h2>
@@ -115,7 +106,6 @@
     </div>
 </div>
 
-<!-- Окно "Правила и инфо" -->
 <div id="about-modal" class="modal-overlay">
     <div class="modal-box">
         <button class="btn-close" onclick="closeModal('about-modal')">✕</button>
@@ -128,7 +118,6 @@
     </div>
 </div>
 
-<!-- Окно добавления нового объекта -->
 <div id="add-modal" class="modal-overlay">
     <div class="modal-box">
         <button class="btn-close" onclick="closeModal('add-modal')">✕</button>
@@ -158,7 +147,6 @@
 
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Слои карты (Схема, Спутник, Тёмная)
     const streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap'
     });
@@ -169,21 +157,18 @@
         attribution: '&copy; CARTO'
     });
 
-    // Центр карты (Санкт-Петербург)
     const map = L.map('map', {
         center: [59.9343, 30.3351],
         zoom: 11,
         layers: [streets]
     });
 
-    // Переключатель слоёв в правом верхнем углу
     L.control.layers({
         "Схема (улицы)": streets,
         "Спутник": satellite,
         "Тёмная тема": dark
     }).addTo(map);
 
-    // Интерактивный поиск по адресам и улицам
     L.Control.geocoder({
         defaultMarkGeocode: false,
         placeholder: 'Поиск улицы или района...',
@@ -192,23 +177,18 @@
         map.fitBounds(e.geocode.bbox);
     }).addTo(map);
 
-    // Кластеризация меток (чтобы при отдалении они красиво группировались)
     let markersCluster = L.markerClusterGroup();
     map.addLayer(markersCluster);
 
     let isAdmin = false;
 
-    // Красная иконка для точек на модерации
-    const pendingIcon = new L.Icon({
-        iconUrl: 'https://githubusercontent.com',
-        shadowUrl: 'https://cloudflare.com',
+    const pendingIcon = new L.DivIcon({
+        className: 'custom-red-pin',
+        html: '<div style="background:#dc3545; width:18px; height:18px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 6px #000;"></div>',
         iconSize:,
-        iconAnchor:,
-        popupAnchor: [1, -34],
-        shadowSize: [41, 41]
+        iconAnchor: [9, 9]
     });
 
-    // Геолокация пользователя ("Где я")
     function locateUser() {
         map.locate({ setView: true, maxZoom: 15 });
     }
@@ -217,10 +197,9 @@
             .addTo(map).bindPopup('Вы находитесь здесь').openPopup();
     });
     map.on('locationerror', function() {
-        alert('Не удалось определить ваше местоположение. Проверьте разрешения браузера.');
+        alert('Не удалось определить ваше местоположение.');
     });
 
-    // Модальные окна
     function openModal(id) { document.getElementById(id).style.display = 'flex'; }
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
     function closeObjectPage() { document.getElementById('object-page').style.display = 'none'; }
@@ -233,7 +212,6 @@
         closeModal('disclaimer-modal');
     }
 
-    // Проверка сессии админа
     async function checkSession() {
         const { data: { session } } = await supabaseClient.auth.getSession();
         if (session) {
@@ -260,12 +238,11 @@
         else {
             isAdmin = true;
             document.getElementById('admin-btn').innerText = 'Выйти (Админ)';
-            alert('Режим модератора включен! Красные метки ждут проверки.');
+            alert('Режим модератора включен!');
             loadObjects();
         }
     }
 
-    // Загрузка меток на карту
     async function loadObjects() {
         markersCluster.clearLayers();
         let query = supabaseClient.from('objects').select('*');
@@ -283,7 +260,6 @@
         }
     }
 
-    // Открытие страницы объекта + панорамы + отзывы
     async function openObjectPage(obj) {
         const container = document.getElementById('object-content');
         document.getElementById('object-page').style.display = 'block';
@@ -295,9 +271,9 @@
         if (isAdmin) {
             adminControls = `
                 <div style="background:#2a2210; padding:12px; border:1px solid #ffc107; border-radius:6px; margin-bottom:15px;">
-                    <span class="badge-pending">СТАТУС ОБЪЕКТА: ${obj.status === 'pending' ? 'НА ПРОВЕРКЕ' : 'ОДОБРЕН'}</span><br><br>
-                    ${obj.status === 'pending' ? `<button class="btn-approve" onclick="moderateObject(${obj.id}, 'approved')">Одобрить объект</button>` : ''}
-                    <button class="btn-delete" onclick="deleteObject(${obj.id})">Удалить объект</button>
+                    <span class="badge-pending">СТАТУС: ${obj.status === 'pending' ? 'НА ПРОВЕРКЕ' : 'ОДОБРЕН'}</span><br><br>
+                    ${obj.status === 'pending' ? `<button class="btn-approve" onclick="moderateObject(${obj.id}, 'approved')">Одобрить</button>` : ''}
+                    <button class="btn-delete" onclick="deleteObject(${obj.id})">Удалить</button>
                 </div>
             `;
         }
@@ -307,31 +283,26 @@
             <span class="cat-tag">${obj.category || 'Объект'}</span>
             <h2 style="margin-top:0; color:#ff9800;">${obj.title}</h2>
             ${obj.cover_url ? `<img src="${obj.cover_url}" class="cover-img">` : ''}
-            
             <div class="panorama-box">
                 <a href="${yandexPanoUrl}" target="_blank" class="btn-pano">👁 Яндекс.Панорама</a>
                 <a href="${googlePanoUrl}" target="_blank" class="btn-pano">🌍 Google Панорама</a>
             </div>
-
             <p style="color:#ddd; line-height:1.5; white-space: pre-wrap;">${obj.description}</p>
             <hr style="border-color:#333; margin: 20px 0;">
-            <h3 style="margin-top:0;">Отзывы и фото посетителей</h3>
-            <div id="reviews-list">Загрузка отзывов...</div>
-
+            <h3 style="margin-top:0;">Отзывы и фото</h3>
+            <div id="reviews-list">Загрузка...</div>
             <div style="background:#242424; padding:15px; border-radius:8px; margin-top:20px; border:1px solid #333;">
-                <h4 style="margin-top:0; color:#ff9800;">Оставить свой отзыв / фото</h4>
+                <h4 style="margin-top:0; color:#ff9800;">Оставить отзыв / фото</h4>
                 <input type="text" id="rev-author" placeholder="Ваше имя или ник">
-                <textarea id="rev-text" rows="3" placeholder="Напишите отзыв или дополнение..."></textarea>
-                <div style="font-size: 12px; color: #aaa; margin-bottom: 5px;">Прикрепить фото (до 3 МБ):</div>
+                <textarea id="rev-text" rows="3" placeholder="Напишите отзыв..."></textarea>
+                <div style="font-size: 12px; color: #aaa; margin-bottom: 5px;">Фото (до 3 МБ):</div>
                 <input type="file" id="rev-photo" accept="image/*">
                 <button class="btn-primary" onclick="submitReview(${obj.id})">Отправить отзыв</button>
             </div>
         `;
-
         loadReviews(obj.id);
     }
 
-    // Загрузка отзывов
     async function loadReviews(objectId) {
         let query = supabaseClient.from('reviews').select('*').eq('object_id', objectId).order('created_at', { ascending: false });
         if (!isAdmin) query = query.eq('status', 'approved');
@@ -339,7 +310,7 @@
         const { data } = await query;
         const list = document.getElementById('reviews-list');
         if (!data || data.length === 0) {
-            list.innerHTML = '<p style="color:#888; font-size:14px;">Пока нет одобренных отзывов. Будьте первым!</p>';
+            list.innerHTML = '<p style="color:#888; font-size:14px;">Пока нет отзывов.</p>';
             return;
         }
 
@@ -361,10 +332,9 @@
         `).join('');
     }
 
-    // Загрузка фото в облако
     async function uploadFile(file) {
         if (!file) return '';
-        if (file.size > 3 * 1024 * 1024) { alert('Файл больше 3 МБ! Выберите фото поменьше.'); return null; }
+        if (file.size > 3 * 1024 * 1024) { alert('Файл больше 3 МБ!'); return null; }
         const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
         const { error } = await supabaseClient.storage.from('photos').upload(fileName, file);
         if (error) { alert('Ошибка загрузки фото: ' + error.message); return null; }
@@ -372,7 +342,6 @@
         return data.publicUrl;
     }
 
-    // Клик по карте -> окно добавления
     map.on('click', (e) => {
         document.getElementById('new-lat').value = e.latlng.lat;
         document.getElementById('new-lng').value = e.latlng.lng;
@@ -394,7 +363,7 @@
         const { error } = await supabaseClient.from('objects').insert([{ category, title, description, cover_url, lat, lng, status: 'pending' }]);
         if (error) alert('Ошибка: ' + error.message);
         else {
-            alert('Объект отправлен! Он появится на карте после проверки модератором.');
+            alert('Объект отправлен на проверку!');
             closeModal('add-modal');
             document.getElementById('new-title').value = '';
             document.getElementById('new-desc').value = '';
@@ -402,8 +371,6 @@
         }
     }
 
-    async function submitReview(objectId) {
-        const author = document.getElementById('rev-author').value;
     async function submitReview(objectId) {
         const author = document.getElementById('rev-author').value;
         const comment = document.getElementById('rev-text').value;
@@ -429,7 +396,7 @@
     }
 
     async function deleteObject(id) {
-        if (!confirm('Точно удалить объект и все его отзывы?')) return;
+        if (!confirm('Точно удалить объект?')) return;
         await supabaseClient.from('objects').delete().eq('id', id);
         closeObjectPage();
         loadObjects();
