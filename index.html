@@ -20,12 +20,16 @@
         .nav-btn:hover { background: #333; }
         .user-badge { background: #2c2c2c; border: 1px solid #555; color: #ff9800; padding: 5px 10px; border-radius: 4px; font-size: 13px; cursor: pointer; }
         #map { height: calc(100vh - 56px); width: 100%; z-index: 1; }
-                .filter-panel {
-            position: fixed; top: 68px; left: 55px; z-index: 1000;
-            background: rgba(30, 30, 30, 0.92); border: 1px solid #444;
-            padding: 8px 12px; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 6px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.5); max-width: calc(100% - 110px);
+                 .top-controls {
+            position: fixed; top: 66px; left: 54px; right: 12px; z-index: 1000;
+            display: flex; flex-direction: column; gap: 6px; pointer-events: none;
         }
+        .filter-panel {
+            background: rgba(30, 30, 30, 0.92); border: 1px solid #444;
+            padding: 8px 10px; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5); pointer-events: auto; max-width: 100%;
+        }
+
         .filter-btn {
             background: #2b2b2b; color: #ddd; border: 1px solid #444;
             padding: 5px 10px; border-radius: 15px; font-size: 12px; cursor: pointer;
@@ -35,9 +39,7 @@
         .filter-btn.active { background: #ff9800; color: #000; font-weight: bold; border-color: #ff9800; }
         .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid #fff; }
         .dark-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
-        .search-box {
-            position: fixed; top: 115px; left: 55px; z-index: 1000; width: 260px; max-width: calc(100% - 70px);
-        }
+               .search-box { width: 280px; max-width: 100%; pointer-events: auto; }
         .search-input {
             width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #444;
             background: rgba(30, 30, 30, 0.95); color: #fff; font-size: 13px; margin-bottom: 0;
@@ -91,6 +93,14 @@
         .btn-approve { background: #28a745; color: #fff; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; margin-right: 5px; }
         .btn-delete { background: #dc3545; color: #fff; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
         .badge-pending { background: #ffc107; color: #000; padding: 2px 6px; font-size: 11px; border-radius: 3px; font-weight: bold; }
+                @media (max-width: 768px) {
+            header { padding: 0 8px; }
+            .logo { font-size: 13px; max-width: 110px; line-height: 1.1; }
+            .nav-btn, .user-badge { font-size: 12px; padding: 5px 7px; }
+            .top-controls { left: 10px; right: 10px; top: 62px; }
+            .leaflet-top.leaflet-left { top: 145px; }
+        }
+
     </style>
 </head>
 <body>
@@ -113,6 +123,7 @@
 </header>
 
 <div id="map"></div>
+    <div class="top-controls">
 <div class="filter-panel">
     <button class="filter-btn active" onclick="setFilter('all', this)">Все (<span id="cnt-all">0</span>)</button>
     <button class="filter-btn" onclick="setFilter('Заброшенное укрытие', this)"><span class="dot" style="background:#2196f3;"></span>Укрытия / ББ (<span id="cnt-shelter">0</span>)</button>
@@ -125,7 +136,7 @@
     <input type="text" id="search-input" class="search-input" placeholder="Поиск по названию или автору..." oninput="searchObjects()">
     <div id="search-results" class="search-results"></div>
 </div>
-
+</div>
 <div id="object-page">
     <button class="btn-close" onclick="closeObjectPage()">✕</button>
     <div id="object-content"></div>
