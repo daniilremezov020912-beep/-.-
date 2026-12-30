@@ -154,7 +154,7 @@
 
 
 
-    const map = L.map('map', { center: Array.of(59.9343, 30.3351), zoom: 11, layers: Array.of(streets) });
+        const map = L.map('map', { center: Array.of(59.9343, 30.3351), zoom: 11, layers: Array.of(streets), attributionControl: false });
     L.control.layers({ "Схема": streets, "Спутник": satellite, "Тёмная": dark }).addTo(map);
 
     let markersLayer = L.layerGroup().addTo(map);
