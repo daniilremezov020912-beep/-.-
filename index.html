@@ -20,8 +20,16 @@
         .nav-btn:hover { background: #333; }
         .user-badge { background: #2c2c2c; border: 1px solid #555; color: #ff9800; padding: 5px 10px; border-radius: 4px; font-size: 13px; cursor: pointer; }
         #map { height: calc(100vh - 56px); width: 100%; z-index: 1; }
-                       .top-controls {
+                              .top-controls {
             position: fixed; top: 66px; left: 54px; right: 65px; z-index: 1000;
+            display: flex; flex-direction: column; gap: 6px; width: fit-content; max-width: calc(100% - 125px);
+        }
+        .filter-panel {
+            background: rgba(30, 30, 30, 0.92); border: 1px solid #444;
+            padding: 8px 10px; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5); max-width: 100%; width: fit-content;
+        }
+
             display: flex; flex-direction: column; gap: 6px; pointer-events: none;
         }
 
