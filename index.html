@@ -13,7 +13,7 @@
     <style>
         * { box-sizing: border-box; font-family: sans-serif; }
         body { margin: 0; overflow: hidden; background: #121212; color: #fff; }
-        header { height: 56px; background: #1e1e1e; border-bottom: 1px solid #333; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; position: relative; z-index: 1000; }
+               header { height: 56px; background: #1e1e1e; border-bottom: 1px solid #333; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; position: relative; z-index: 3000; }
         .logo { font-weight: bold; font-size: 16px; color: #ff9800; }
         .nav-links { display: flex; gap: 8px; align-items: center; }
         .nav-btn { background: none; border: none; color: #ddd; cursor: pointer; font-size: 13px; padding: 6px 10px; border-radius: 4px; }
@@ -27,7 +27,7 @@
         .filter-panel {
             background: rgba(30, 30, 30, 0.92); border: 1px solid #444;
             padding: 8px 10px; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 6px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.5); pointer-events: auto; max-width: 100%;
+                      box-shadow: 0 4px 12px rgba(0,0,0,0.5); pointer-events: auto; max-width: 100%; width: fit-content;
         }
 
         .filter-btn {
