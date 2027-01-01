@@ -304,36 +304,55 @@
         document.getElementById('auth-toggle-btn').innerText = isRegisterMode ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
     }
 
-    async function handleAuth() {
+        async function handleAuth() {
+        const btn = document.getElementById('auth-submit-btn');
+        if (btn && btn.disabled) return;
+
         const email = document.getElementById('auth-email').value.trim();
         const password = document.getElementById('auth-pass').value;
         const nick = document.getElementById('auth-nick').value.trim();
 
         if (!email || !password) return alert('Введите Email и пароль!');
+        if (password.length < 6) return alert('Пароль должен быть не короче 6 символов!');
+        if (isRegisterMode && !nick) return alert('Придумайте Никнейм!');
 
-               if (isRegisterMode) {
-            if (!nick) return alert('Придумайте Никнейм!');
-            const { data, error } = await sb.auth.signUp({
-                email: email,
-                password: password,
-                options: { data: { nickname: nick } }
-            });
-            if (error) return alert('Ошибка регистрации: ' + error.message);
-            if (!data.session) {
-                const loginRes = await sb.auth.signInWithPassword({ email: email, password: password });
-                if (loginRes.error) return alert('Аккаунт создан, нажмите "Уже есть аккаунт? Войти"!');
+        const oldText = btn ? btn.innerText : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerText = 'Подождите...';
+        }
+
+        try {
+            if (isRegisterMode) {
+                const { data, error } = await sb.auth.signUp({
+                    email: email,
+                    password: password,
+                    options: { data: { nickname: nick } }
+                });
+                if (error) throw error;
+                if (!data.session) {
+                    const loginRes = await sb.auth.signInWithPassword({ email: email, password: password });
+                    if (loginRes.error) throw loginRes.error;
+                }
+                alert('Добро пожаловать, ' + nick + '!');
+                closeModal('auth-modal');
+                checkSession();
+            } else {
+                const { data, error } = await sb.auth.signInWithPassword({ email: email, password: password });
+                if (error) throw error;
+                closeModal('auth-modal');
+                checkSession();
             }
-            alert('Добро пожаловать, ' + nick + '!');
-            closeModal('auth-modal');
-            checkSession();
-        } else {
-
-            const { data, error } = await sb.auth.signInWithPassword({ email: email, password: password });
-            if (error) return alert('Ошибка входа: ' + error.message);
-            closeModal('auth-modal');
-            checkSession();
+        } catch (err) {
+            alert('Ошибка: ' + (err.message || 'Попробуйте через минуту'));
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = oldText;
+            }
         }
     }
+
 
     async function logoutUser() {
         if (!currentUser) { openModal('auth-modal'); return; }
